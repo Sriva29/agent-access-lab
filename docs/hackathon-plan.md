@@ -8,6 +8,9 @@ Finish the working submission within a 60-minute build window, keeping the final
 
 ## Agreed constraints
 
+- Audience: technically curious people who understand AI assistants but have not used database access policies. Lead with plain-English explanations; make technical details optional.
+- Confirmed stack: static HTML, CSS, and JavaScript with Supabase; no React, Node.js, or build step.
+
 - Free Supabase account and basic GitHub account.
 - Commit after each working milestone.
 - Use synthetic data only.
@@ -22,16 +25,15 @@ Finish the working submission within a 60-minute build window, keeping the final
 
 ## Decisions still needed
 
-- Confirm frontend language/framework; React has been proposed.
 - Choose a deployment destination and confirm submission requirements.
-- Choose the sign-in flow and how to provision synthetic users/documents.
+- Provision the Supabase project with anonymous sign-in and the committed bootstrap RPC.
 - Confirm the learner-facing scenario and explanation wording.
 
 ## Milestones
 
 1. Repository setup and build plan.
 2. Supabase identity, synthetic resources, and RLS policies, with direct access checks.
-3. Interactive board, prediction, request execution, and result explanation.
+3. Interactive board, prediction, request execution, and result explanation (frontend committed; live project verification pending).
 4. End-to-end verification, deployment, README, screenshots, and submission.
 
 Each milestone should end with a focused commit. Close its tracking issue only when acceptance criteria have been checked.
