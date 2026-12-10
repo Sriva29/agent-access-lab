@@ -23,17 +23,19 @@ Finish the working submission within a 60-minute build window, keeping the final
 - Do not put service-role keys, passwords, or session tokens in browser code or Git history.
 - UI selections must not impersonate a user or grant access.
 
-## Decisions still needed
+## Final decisions and status
 
-- Choose a deployment destination and confirm submission requirements.
-- Provision the Supabase project with anonymous sign-in and the committed bootstrap RPC.
-- Confirm the learner-facing scenario and explanation wording.
+- Hosting: GitHub Pages, https://sriva29.github.io/agent-access-lab/.
+- The dedicated Supabase project is provisioned; anonymous sign-in and the bootstrap RPC work in the published app.
+- All three learner scenarios and their explanations passed live browser checks. Refresh reuses the guest identity, and incorrect predictions receive corrective feedback.
+- Toronto submission requires a public repository and deployed app link before 7:00 p.m. Toronto time on December 10, 2026. Entries cannot be edited; resubmitting resets their votes. See https://supabase.com/builderday/city/toronto.
+- Feature freeze: finish submission and rehearse the demo. Submission has not been confirmed.
 
 ## Milestones
 
 1. Repository setup and build plan.
 2. Supabase identity, synthetic resources, and RLS policies, with direct access checks.
-3. Interactive board, prediction, request execution, and result explanation (frontend committed; live project verification pending).
+3. Interactive board, prediction, request execution, and result explanation (implemented and verified live).
 4. End-to-end verification, deployment, README, screenshots, and submission.
 
 Each milestone should end with a focused commit. Close its tracking issue only when acceptance criteria have been checked.
@@ -53,3 +55,4 @@ Each milestone should end with a focused commit. Close its tracking issue only w
 ## Environment observations
 
 Initial local checks found Git and Python available. Node.js, npm, and GitHub CLI were not available in the current shell PATH. The workspace denied creation of the local .git directory, so repository setup commits use the connected GitHub tools until local Git access is available.
+

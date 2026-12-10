@@ -4,6 +4,16 @@ A short, hands-on experiment in AI access: predict whether an assistant's docume
 
 Built for Supabase Builder Day Toronto, December 10, 2026. Designed for technically curious people who understand AI assistants but have not used database access policies.
 
+**[Try the live lab](https://sriva29.github.io/agent-access-lab/)** · [Repository](https://github.com/Sriva29/agent-access-lab)
+
+## Verified deployment
+
+All three missions passed in the published GitHub Pages app on December 10, 2026: the owned document was returned, the other owner's known document ID returned zero rows, and the signed-out request returned zero rows. Refresh reused the same guest identity. An incorrect prediction produced corrective feedback without changing database permissions.
+
+The initial deployed connection correctly reported that anonymous sign-ins were disabled. After enabling the planned guest sign-in flow in the dedicated Supabase project, the live tests passed. Database checks confirmed RLS is enabled and browser roles cannot insert, update, or delete documents. Supabase security, performance, and health checks completed with no findings at warning severity or higher.
+
+See [the submission notes and demo script](docs/submission.md). Event submission is a separate step and is not claimed as complete.
+
 ## The experience
 
 | Mission | Request | Intended result |
@@ -70,3 +80,4 @@ All content is synthetic. This version teaches document ownership and deny-by-de
 Possible extensions include editable policy scenarios, AI tool boundaries, MCP, and retrieval access checks. None are claimed as implemented.
 
 See [the build plan](docs/hackathon-plan.md) and [tracking issues](https://github.com/Sriva29/agent-access-lab/issues).
+
