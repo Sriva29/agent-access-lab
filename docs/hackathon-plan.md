@@ -29,7 +29,7 @@ Finish the working submission within a 60-minute build window, keeping the final
 - The dedicated Supabase project is provisioned; anonymous sign-in and the bootstrap RPC work in the published app.
 - All three learner scenarios and their explanations passed live browser checks. Refresh reuses the guest identity, and incorrect predictions receive corrective feedback.
 - Toronto submission requires a public repository and deployed app link before 7:00 p.m. Toronto time on December 10, 2026. Entries cannot be edited; resubmitting resets their votes. See https://supabase.com/builderday/city/toronto.
-- Feature freeze: finish submission and rehearse the demo. Submission has not been confirmed.
+- Submission confirmed: the event displayed “Agent Access Lab is in” and all five checks passed. The progressively revealed UI was promoted to main at the user’s request; submitted app: https://agent-access-lab-ux.vercel.app/.
 
 ## Milestones
 

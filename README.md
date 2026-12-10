@@ -4,7 +4,7 @@ A short, hands-on experiment in AI access: predict whether an assistant's docume
 
 Built for Supabase Builder Day Toronto, December 10, 2026. Designed for technically curious people who understand AI assistants but have not used database access policies.
 
-**[Try the live lab](https://sriva29.github.io/agent-access-lab/)** · [Repository](https://github.com/Sriva29/agent-access-lab)
+**[Try the submitted live lab](https://agent-access-lab-ux.vercel.app/)** · [Repository](https://github.com/Sriva29/agent-access-lab)
 
 The progressively revealed interface is now the submission version. Learners receive **Correct!** or **Not quite** feedback, then an explanation based on the live database response.
 
@@ -14,7 +14,7 @@ All three missions passed in the published GitHub Pages app on December 10, 2026
 
 The initial deployed connection correctly reported that anonymous sign-ins were disabled. After enabling the planned guest sign-in flow in the dedicated Supabase project, the live tests passed. Database checks confirmed RLS is enabled and browser roles cannot insert, update, or delete documents. Supabase security, performance, and health checks completed with no findings at warning severity or higher.
 
-See [the submission notes and demo script](docs/submission.md). Event submission is a separate step and is not claimed as complete.
+See [the submission notes and demo script](docs/submission.md). The event confirmed the submission: “Agent Access Lab is in.”
 
 ## The experience
 

@@ -1,8 +1,11 @@
 # Agent Access Lab — submission notes
 
+Submitted successfully to Toronto Builder Day on December 10, 2026. The event confirmed “Agent Access Lab is in” and completed checks for the live app, repository ownership/creation, screenshot and video capture, fair play, and appearance on the city page.
+
 ## Links
 
-- App: https://sriva29.github.io/agent-access-lab/
+- Submitted app: https://agent-access-lab-ux.vercel.app/
+- GitHub Pages: https://sriva29.github.io/agent-access-lab/
 - Public repository: https://github.com/Sriva29/agent-access-lab
 - Submit in Toronto: https://supabase.com/builderday/city/toronto
 
@@ -41,7 +44,7 @@ Built with static HTML, CSS, JavaScript, Supabase Auth, and Postgres. All docume
 - Select Database and Auth if the form asks which Supabase products were used.
 - Submit before 7:00 p.m. Toronto time on December 10, 2026, leaving time to verify the entry appears.
 - Entries cannot be edited. Deleting and resubmitting loses existing votes. The deployed app can continue to be updated until the deadline.
-- Submission status: not yet confirmed.
+- Submission status: confirmed by the event’s success screen, “Agent Access Lab is in.”
 
 Rules and timing: https://supabase.com/builderday/city/toronto
 
