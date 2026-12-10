@@ -24,7 +24,10 @@ insert into public.documents (id, owner_id, title, content) values (
 
 -- This helper creates only the caller's fixed synthetic document.
 -- It accepts no user ID or content from the browser and reveals no other content.
-create function public.bootstrap_lab() returns jsonb
+create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
+create function private.bootstrap_lab() returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
 declare
@@ -44,6 +47,11 @@ begin
   );
 end;
 $$;
+revoke all on function private.bootstrap_lab() from public, anon, authenticated;
+grant execute on function private.bootstrap_lab() to authenticated;
+create function public.bootstrap_lab() returns jsonb
+language sql security invoker set search_path = ''
+as $$ select private.bootstrap_lab(); $$;
 revoke all on function public.bootstrap_lab() from public, anon, authenticated;
 grant execute on function public.bootstrap_lab() to authenticated;
 
