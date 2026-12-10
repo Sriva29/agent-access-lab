@@ -60,12 +60,13 @@ async function test() {
   assert(h.missions[1].disabled, 'Do not allow skipping ahead');
   await h.predict('deny');
   assert.equal(h.el('result-title').textContent,'Your notes came through.');
-  assert.match(h.el('prediction-feedback').textContent,/predicted deny/);
+  assert.match(h.el('prediction-feedback').textContent,/^Not quite/);
   assert.equal(h.el('document').children[0].textContent,'<script>not HTML</script>', 'Returned titles are rendered as text');
   await h.el('next').click();
   assert(h.el('document').hidden, 'Do not carry a previous document into a new mission');
   await h.predict('deny');
   assert.equal(h.el('board-outcome').textContent,'0 documents returned');
+  assert.equal(h.el('prediction-feedback').textContent,'Correct!');
   assert.match(h.el('board').className,/blocked/);
   await h.el('next').click();
   await h.predict('deny');
@@ -77,7 +78,7 @@ async function test() {
   assert.equal(h.el('summary').hidden,false);
   assert.equal(h.el('comparison').children.length,3);
   await h.el('review').click();
-  assert.match(h.el('prediction-feedback').textContent,/EARLIER LIVE RESULT/);
+  assert.match(h.el('prediction-feedback').textContent,/Previous result/);
   await h.el('retry').click();
   assert(h.el('run').disabled);
 
@@ -105,7 +106,7 @@ async function test() {
   const existing=harness(); await existing.start(); assert(!existing.calls.includes('signIn'),'Reuse an existing guest session');
   const preview=harness({preview:true}); await preview.start(); await preview.predict('allow');
   assert.match(preview.el('mode').textContent,/Simulated/);
-  assert.match(preview.el('prediction-feedback').textContent,/SIMULATED PREVIEW/);
+  assert.match(preview.el('prediction-feedback').textContent,/Simulated preview/);
   assert.equal(preview.calls.length,0,'Preview must not make live requests');
   console.log('PASS: live flow, controls, signed-out client, wrong prediction, replay, failures, unexpected access, safe text rendering, session reuse, and preview labels.');
 }

@@ -15,7 +15,7 @@
     let timer;
     return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('The request timed out. Check your connection and try again.')), 16000); })]).finally(() => clearTimeout(timer));
   };
-  function mode(text, kind) { $('mode').textContent = text; $('mode').className = 'mode' + (kind ? ' ' + kind : ''); }
+  function mode(text, kind) { $('mode').hidden = false; $('mode').textContent = text; $('mode').className = 'mode' + (kind ? ' ' + kind : ''); }
   function notice(text) { $('notice').textContent = text; $('notice').hidden = !text; }
   function syncControls() {
     const index = keys.indexOf(state.mission);
@@ -91,7 +91,9 @@
       $('document').hidden = false;
     } else if (observed === 'deny') { $('hidden-document').hidden = false; }
     $('decision').hidden = true;
-    $('prediction-feedback').textContent = (!live ? 'SIMULATED PREVIEW · ' : restored ? 'EARLIER LIVE RESULT · ' : 'LIVE RESULT · ') + (record.prediction === observed ? 'Your prediction matched.' : 'You predicted ' + record.prediction + '. Here’s what happened.');
+    const correct = record.prediction === observed;
+    $('prediction-feedback').textContent = (!expected ? 'Unexpected result' : correct ? 'Correct!' : 'Not quite') + (!live ? ' · Simulated preview' : restored ? ' · Previous result' : '');
+    $('prediction-feedback').className = 'prediction-feedback ' + (!expected ? 'unexpected' : correct ? 'correct' : 'incorrect');
     $('result-title').textContent = !expected ? 'That’s not the intended result.' : observed === 'allow' ? 'Your notes came through.' : 'The document stayed hidden.';
     $('explanation').textContent = expected ? mission.explanation : 'Check the policy and synthetic fixtures. This outcome does not verify the intended access boundary.';
     $('identity-lesson').hidden = state.mission !== 'signedout' || !expected;

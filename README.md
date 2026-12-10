@@ -6,6 +6,8 @@ Built for Supabase Builder Day Toronto, December 10, 2026. Designed for technica
 
 **[Try the live lab](https://sriva29.github.io/agent-access-lab/)** · [Repository](https://github.com/Sriva29/agent-access-lab)
 
+The progressively revealed interface is now the submission version. Learners receive **Correct!** or **Not quite** feedback, then an explanation based on the live database response.
+
 ## Verified deployment
 
 All three missions passed in the published GitHub Pages app on December 10, 2026: the owned document was returned, the other owner's known document ID returned zero rows, and the signed-out request returned zero rows. Refresh reused the same guest identity. An incorrect prediction produced corrective feedback without changing database permissions.
@@ -32,7 +34,7 @@ There is no build step, Node.js dependency, or frontend framework.
 
 1. Configure a dedicated Supabase project using [the setup guide](docs/supabase-setup.md).
 2. Serve the repository root over HTTP, for example with `python3 -m http.server 8000`.
-3. Open `http://localhost:8000` and click **Start live lab**.
+3. Open `http://localhost:8000` and click **Let’s find out**.
 4. Predict an outcome and test each mission.
 
 The browser loads Supabase JS from jsDelivr. Fonts load from Google Fonts, with local fallbacks. An internet connection is needed for live tests.
@@ -41,7 +43,7 @@ The browser loads Supabase JS from jsDelivr. Fonts load from Google Fonts, with 
 
 Run [supabase/setup.sql](supabase/setup.sql) once in a new dedicated project, enable anonymous sign-ins, and set the project URL and public publishable key in [config.js](config.js). That file is intentionally public; never use a secret or service-role key there.
 
-Anonymous sign-in creates a real authenticated guest identity without asking for an email or password. **Start live lab** reuses an existing session or creates a guest only when needed. The signed-out mission uses a separate client without a user session.
+Anonymous sign-in creates a real authenticated guest identity without asking for an email or password. **Let’s find out** reuses an existing session or creates a guest only when needed. The signed-out mission uses a separate client without a user session.
 
 The committed configuration targets the dedicated hackathon project. If guest sign-in is disabled, the interface reports a setup error; enable it in Supabase Authentication settings.
 

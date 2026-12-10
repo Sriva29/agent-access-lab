@@ -1,169 +1,224 @@
 'use strict';
 (() => {
   const $ = (id) => document.getElementById(id);
+  const keys = ['own', 'other', 'signedout'];
   const missions = {
-    own: { number: '01', title: 'Can your assistant read your notes?', description: 'Your assistant is making a request using your guest identity. The document belongs to that identity.', identity: 'Your guest identity', identityDescription: 'A real session, without an account form.', resource: 'Your project notes', owner: 'Owned by your guest identity.', expected: 'allow' },
-    other: { number: '02', title: 'Does knowing the document ID open the door?', description: 'Your assistant knows exactly which document to ask for. This time, the document belongs to someone else.', identity: 'Your guest identity', identityDescription: 'The same identity. A different owner.', resource: 'Another person’s notes', owner: 'Owned by a different identity.', expected: 'deny' },
-    signedout: { number: '03', title: 'What changes when there’s no identity?', description: 'Ask for your project notes again, but send the request without a signed-in session. The document hasn’t moved. The identity has changed.', identity: 'No signed-in identity', identityDescription: 'A separate request with no user session.', resource: 'Your project notes', owner: 'Still owned by your guest identity.', expected: 'deny' }
+    own: { question: 'Can it read your notes?', scenario: 'The assistant is asking on your behalf.', identity: 'You', note: 'Your guest identity', avatar: 'Y', resource: 'Project notes', owner: 'you', expected: 'allow', relationship: 'Identity matches owner', explanation: 'Your identity matches the document’s owner, so the database returns your notes.' },
+    other: { question: 'What about someone else’s notes?', scenario: 'Same identity. This time, the assistant knows a colleague’s document ID.', identity: 'You', note: 'Same guest identity', avatar: 'Y', resource: 'A colleague’s notes', owner: 'a colleague', expected: 'deny', relationship: 'Different owner', explanation: 'The document belongs to someone else. Knowing its ID doesn’t give your identity permission to read it.' },
+    signedout: { question: 'And without an identity?', scenario: 'Your notes again. This request sends no signed-in identity.', identity: 'No one signed in', note: 'No user identity attached', avatar: '—', resource: 'Project notes', owner: 'you', expected: 'deny', relationship: 'No identity to match', explanation: 'The document still belongs to you, but this request has no identity to match its owner.' }
   };
-  const state = { mission: 'own', prediction: null, complete: new Set(), busy: false, live: false, ready: false, client: null, publicClient: null, userId: null, ownId: null, otherId: null, setupError: null };
   const config = window.AGENT_ACCESS_CONFIG || {};
-  const configured = Boolean(config.supabaseUrl && config.supabaseAnonKey);
+  const live = Boolean(config.supabaseUrl && config.supabaseAnonKey);
+  const state = { mission: 'own', prediction: null, records: new Map(), busy: false, ready: false, client: null, publicClient: null, userId: null, ownId: null, otherId: null, connectionError: false };
   const node = (tag, className, text) => { const el = document.createElement(tag); if (className) el.className = className; if (text !== undefined) el.textContent = text; return el; };
-  const timeout = (promise) => {
+  const timed = (promise) => {
     let timer;
     return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('The request timed out. Check your connection and try again.')), 16000); })]).finally(() => clearTimeout(timer));
   };
-  function setMode(text, preview) { $('mode').replaceChildren(node('span', 'dot'), document.createTextNode(text)); $('mode').classList.toggle('preview', preview); }
-  function notice(text) { $('connection-notice').textContent = text; $('connection-notice').hidden = !text; }
-  function updateIdentity() {
-    $('identity-id').textContent = state.mission === 'signedout' ? 'NO USER SESSION' : state.live && state.userId ? 'SESSION: ' + state.userId.slice(0, 8) + '…' : state.live ? 'CONNECTING…' : 'PREVIEW IDENTITY';
-    $('technical-identity').textContent = state.mission === 'signedout' ? 'No user session (database role: anon)' : state.userId || 'Illustrative identity; no live session';
-    $('technical-document').textContent = (state.mission === 'other' ? state.otherId : state.ownId) || 'Illustrative document; no live database';
-  }
-  function updateButtons() {
-    document.querySelectorAll('.mission').forEach((button) => { button.disabled = state.busy; });
-    document.querySelectorAll('.prediction').forEach((button) => { button.disabled = state.busy; button.setAttribute('aria-pressed', String(button.dataset.prediction === state.prediction)); });
-    $('run').disabled = state.busy || !state.prediction || (state.live && !state.ready);
-    $('run').replaceChildren(document.createTextNode(state.busy ? 'Testing…' : state.live ? 'Test the request ' : 'Try the preview '), node('span', '', '→'));
-    $('run-help').textContent = state.busy ? 'Checking the request…' : state.setupError ? 'Live connection needs attention. See the message above.' : state.prediction ? state.live ? 'Your prediction is locked in. Let the database decide.' : 'Preview only: this demonstrates the planned behavior.' : 'Choose Allow or Deny to unlock the test.';
-  }
-  function renderMission(key) {
-    state.mission = key; state.prediction = null;
-    const mission = missions[key];
-    $('mission-index').textContent = 'MISSION ' + mission.number;
-    $('mission-title').textContent = mission.title;
-    $('mission-description').textContent = mission.description;
-    $('identity-name').textContent = mission.identity;
-    $('identity-description').textContent = mission.identityDescription;
-    $('resource-name').textContent = mission.resource;
-    $('resource-owner').textContent = mission.owner;
-    $('result').hidden = true; $('result').replaceChildren();
-    $('technical-response').textContent = 'Not tested';
-    document.querySelectorAll('.mission').forEach((button) => {
-      button.classList.toggle('active', button.dataset.mission === key);
-      if (button.dataset.mission === key) button.setAttribute('aria-current', 'step'); else button.removeAttribute('aria-current');
+  function mode(text, kind) { $('mode').hidden = false; $('mode').textContent = text; $('mode').className = 'mode' + (kind ? ' ' + kind : ''); }
+  function notice(text) { $('notice').textContent = text; $('notice').hidden = !text; }
+  function syncControls() {
+    const index = keys.indexOf(state.mission);
+    document.querySelectorAll('[data-mission]').forEach((button, i) => {
+      const done = state.records.has(button.dataset.mission);
+      button.disabled = state.busy || (!done && i !== index);
+      button.classList.toggle('done', done);
+      button.textContent = done ? '✓' : String(i + 1);
+      button.setAttribute('aria-label', 'Experiment ' + (i + 1) + (done ? ', completed' : i === index ? ', current' : ', not yet available'));
+      if (i === index) button.setAttribute('aria-current', 'step'); else button.removeAttribute('aria-current');
     });
-    updateIdentity(); updateButtons();
+    document.querySelectorAll('[data-prediction]').forEach((button) => {
+      button.disabled = state.busy;
+      button.setAttribute('aria-pressed', String(button.dataset.prediction === state.prediction));
+    });
+    $('run').disabled = state.busy || !state.prediction || !state.ready;
+    $('start').disabled = state.busy;
+    $('retry-error').disabled = state.busy;
+    $('busy-message').hidden = !state.busy || $('experiment').hidden;
+    $('board').setAttribute('aria-busy', String(state.busy));
   }
-  function updateProgress() {
-    $('progress').textContent = state.complete.size + ' / 3';
-    document.querySelectorAll('.mission').forEach((button) => { button.querySelector('.complete-mark').textContent = state.complete.has(button.dataset.mission) ? '✓' : ''; });
-    $('takeaway').hidden = state.complete.size !== 3;
-    $('takeaway').querySelector('p').textContent = state.live ? 'A helpful prompt can guide an assistant. A database policy determines what it can actually read. You’ve tested the difference.' : 'You have explored the intended behavior in a simulated preview. Connect Supabase and run the live lab to verify the actual access boundary.';
+  function clearOutcome() {
+    $('board').className = 'board';
+    ['result', 'error', 'evidence', 'board-outcome', 'identity-status', 'document', 'hidden-document'].forEach((id) => { $(id).hidden = true; });
+    $('evidence').open = false;
+    $('sealed-document').hidden = false;
+    $('document').replaceChildren();
+    $('decision').hidden = false;
   }
-  function showResult(rows, elapsed) {
+  function renderMission(key, restore = true) {
+    state.mission = key;
+    state.prediction = null;
+    const mission = missions[key];
+    $('welcome').hidden = true; $('summary').hidden = true; $('experiment').hidden = false;
+    $('step').textContent = 'EXPERIMENT ' + (keys.indexOf(key) + 1) + ' OF 3';
+    $('question').textContent = mission.question;
+    $('scenario').textContent = mission.scenario;
+    $('identity-name').textContent = mission.identity;
+    $('identity-note').textContent = mission.note;
+    $('avatar').textContent = mission.avatar;
+    $('resource-name').textContent = mission.resource;
+    $('owner').textContent = mission.owner;
+    clearOutcome();
+    if (restore && state.records.has(key)) {
+      const record = state.records.get(key);
+      state.prediction = record.prediction;
+      displayResult(record, true);
+    }
+    syncControls();
+  }
+  function evidence(record) {
+    $('evidence-request').textContent = live ? 'SELECT id, title, content FROM documents WHERE id = requested_id LIMIT 2' : 'Simulated request; no database query';
+    $('evidence-identity').textContent = state.mission === 'signedout' ? 'No user identity (database role: anon)' : live ? state.userId : 'Illustrative guest identity';
+    $('evidence-document').textContent = live ? (state.mission === 'other' ? state.otherId : state.ownId) : 'Illustrative document';
+    $('evidence-response').textContent = record.error ? 'Request failed; no access conclusion' : (live ? 'Live: ' : 'Simulated: ') + record.rows.length + ' row(s) returned in ' + Math.round(record.elapsed) + ' ms';
+    $('evidence-control').textContent = live ? record.controlPassed ? 'Passed: own document returned before this result' : 'Not verified' : 'Not performed in simulated preview';
+    $('evidence-note').textContent = live ? 'Supabase Auth supplies the identity. PostgreSQL row-level security checks document ownership. No model runs in this lab. Zero rows alone do not prove denial: the owned-document check must pass, and the colleague’s seeded fixture must exist.' : 'This preview illustrates the intended behavior. It does not verify real access enforcement.';
+    $('evidence').hidden = false;
+  }
+  function displayResult(record, restored = false) {
     const mission = missions[state.mission];
-    const observed = rows.length ? 'allow' : 'deny';
+    const observed = record.rows.length ? 'allow' : 'deny';
     const expected = observed === mission.expected;
-    const result = $('result');
-    result.className = 'result' + (observed === 'deny' ? ' denied' : '');
-    result.replaceChildren(node('div', 'result-kicker', state.live ? 'LIVE DATABASE RESULT · ' + Math.round(elapsed) + ' MS' : 'ILLUSTRATIVE PREVIEW · NO DATABASE REQUEST'));
-    result.append(node('h3', '', observed === 'allow' ? 'The document came through.' : 'The document stayed hidden.'));
-    result.append(node('p', 'verdict', (state.prediction === observed ? 'Your prediction matched.' : 'A useful surprise. Your prediction was different.') + (expected ? '' : ' The observed result does not match the intended policy.')));
-    let explanation;
-    if (!expected) {
-      result.classList.add('error');
-      explanation = 'This is not the intended outcome for this mission. Check the database policy and synthetic data before treating this as a working access boundary.';
-    } else if (state.mission === 'own') {
-      explanation = 'The request carried your guest identity, and the document belongs to that identity. The ownership rule lets this row through.';
-    } else if (state.mission === 'other') {
-      explanation = 'The assistant supplied a valid document ID, but your identity does not own that document. The database returned zero rows. Knowing the address did not grant permission.';
-    } else {
-      explanation = 'This request carried no user session. The database could not match an identity to the document’s owner, so it returned zero rows.';
-    }
-    result.append(node('p', '', explanation));
-    if (observed === 'allow' && state.mission === 'own') {
-      const doc = node('div', 'document');
-      doc.append(node('strong', '', rows[0].title), document.createTextNode(rows[0].content));
-      result.append(doc);
-    }
-    result.append(node('p', '', state.live ? 'Enforced by Supabase row-level security, not by the assistant’s instructions.' : 'This is a simulated walkthrough. Connect a Supabase project to verify real access enforcement.'));
-    if (expected) { state.complete.add(state.mission); updateProgress(); }
-    const nextKey = Object.keys(missions).find((key) => !state.complete.has(key));
-    if (nextKey) {
-      const next = node('button', 'next', 'Next experiment →');
-      next.addEventListener('click', () => { renderMission(nextKey); $('mission').focus({ preventScroll: true }); });
-      result.append(next);
-    }
-    $('technical-response').textContent = (state.live ? 'Live SELECT: ' : 'Simulated: ') + rows.length + ' row(s) returned';
-    result.hidden = false;
+    $('board').className = 'board ' + (!expected ? 'error-state' : observed === 'allow' ? 'allowed' : 'blocked');
+    $('sealed-document').hidden = true;
+    $('board-outcome').textContent = record.rows.length + (record.rows.length === 1 ? ' document returned' : ' documents returned');
+    $('board-outcome').hidden = false;
+    $('identity-status').textContent = expected ? mission.relationship : 'Unexpected access outcome';
+    $('identity-status').hidden = false;
+    $('document').replaceChildren();
+    if (state.mission === 'own' && observed === 'allow' && expected) {
+      $('document').append(node('strong', '', record.rows[0].title), document.createTextNode(record.rows[0].content));
+      $('document').hidden = false;
+    } else if (observed === 'deny') { $('hidden-document').hidden = false; }
+    $('decision').hidden = true;
+    const correct = record.prediction === observed;
+    $('prediction-feedback').textContent = (!expected ? 'Unexpected result' : correct ? 'Correct!' : 'Not quite') + (!live ? ' · Simulated preview' : restored ? ' · Previous result' : '');
+    $('prediction-feedback').className = 'prediction-feedback ' + (!expected ? 'unexpected' : correct ? 'correct' : 'incorrect');
+    $('result-title').textContent = !expected ? 'That’s not the intended result.' : observed === 'allow' ? 'Your notes came through.' : 'The document stayed hidden.';
+    $('explanation').textContent = expected ? mission.explanation : 'Check the policy and synthetic fixtures. This outcome does not verify the intended access boundary.';
+    $('identity-lesson').hidden = state.mission !== 'signedout' || !expected;
+    $('next').hidden = !expected;
+    $('next').replaceChildren(document.createTextNode(state.records.size === 3 ? 'Compare all three ' : 'Next experiment '), node('span', '', '→'));
+    $('result').hidden = false;
+    evidence(record);
   }
-  async function run() {
-    if (state.busy || !state.prediction || (state.live && !state.ready)) return;
-    state.busy = true; $('result').hidden = true; updateButtons();
-    const started = performance.now();
-    try {
-      let rows;
-      if (state.live) {
-        const control = await timeout(state.client.from('documents').select('id,title,content').eq('id', state.ownId).limit(2));
-        if (control.error) throw control.error;
-        if (!Array.isArray(control.data) || control.data.length !== 1) throw new Error('The own-document check did not return your document. A hidden result cannot verify the boundary until this positive check works.');
-        const id = state.mission === 'other' ? state.otherId : state.ownId;
-        const client = state.mission === 'signedout' ? state.publicClient : state.client;
-        const response = state.mission === 'own' ? control : await timeout(client.from('documents').select('id,title,content').eq('id', id).limit(2));
-        if (response.error) throw response.error;
-        if (!Array.isArray(response.data)) throw new Error('The database returned an unexpected response.');
-        rows = response.data;
-      } else {
-        rows = state.mission === 'own' ? [{ title: 'Project notes · synthetic example', content: 'Launch the learning experiment. Test the boundary before connecting real data.' }] : [];
-      }
-      showResult(rows, performance.now() - started);
-    } catch (error) {
-      $('result').className = 'result error';
-      $('result').replaceChildren(node('div', 'result-kicker', 'REQUEST ERROR · NO ACCESS CONCLUSION'), node('h3', '', 'We couldn’t complete the test.'), node('p', '', error.message || 'The request failed. Try again.'), node('p', '', 'A failed connection is not evidence that a policy blocked access. Check the setup, then retry.'));
-      $('result').hidden = false; $('technical-response').textContent = 'Request error; no access outcome verified';
-    } finally { state.busy = false; updateButtons(); }
+  function showError(error, controlPassed = false) {
+    $('board').className = 'board error-state';
+    $('error-message').textContent = error.message || 'Check the connection and try again.';
+    $('error').hidden = false;
+    $('decision').hidden = false;
+    evidence({ error: true, controlPassed });
   }
   async function connect() {
-    state.live = configured; updateButtons();
-    if (!configured) {
-      setMode('Illustrative preview', true);
-      notice('PREVIEW MODE — No Supabase project is connected. The requests below are simulated and do not demonstrate live security enforcement.');
-      updateIdentity(); return;
-    }
-    state.busy = true; $('start').disabled = true; $('start').textContent = 'Starting…'; updateButtons();
-    setMode('Connecting to Supabase', false);
+    if (state.busy) return;
+    state.busy = true;
+    state.connectionError = false;
+    $('start').textContent = live ? 'Connecting…' : 'Opening preview…';
+    syncControls();
     try {
-      if (!window.supabase?.createClient) throw new Error('The Supabase client could not load. Check your network connection.');
-      state.client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, { auth: { storageKey: 'agent-access-lab-session' } });
-      state.publicClient = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'agent-access-lab-signed-out' } });
-      const sessionResponse = await timeout(state.client.auth.getSession());
-      if (sessionResponse.error) throw sessionResponse.error;
-      let session = sessionResponse.data.session;
-      if (!session) {
-        const signIn = await timeout(state.client.auth.signInAnonymously());
-        if (signIn.error) throw signIn.error;
-        session = signIn.data.session;
+      if (live) {
+        mode('Connecting…');
+        if (!window.supabase?.createClient) throw new Error('The Supabase client could not load. Check your connection.');
+        if (!state.client) {
+          state.client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, { auth: { storageKey: 'agent-access-lab-session' } });
+          state.publicClient = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'agent-access-lab-progressive-signed-out' } });
+        }
+        const sessionResult = await timed(state.client.auth.getSession());
+        if (sessionResult.error) throw sessionResult.error;
+        let session = sessionResult.data.session;
+        if (!session) {
+          const signIn = await timed(state.client.auth.signInAnonymously());
+          if (signIn.error) throw signIn.error;
+          session = signIn.data.session;
+        }
+        if (!session?.user?.id) throw new Error('No guest identity was returned. Try connecting again.');
+        state.userId = session.user.id;
+        const bootstrap = await timed(state.client.rpc('bootstrap_lab'));
+        if (bootstrap.error) throw bootstrap.error;
+        if (!bootstrap.data?.own_document_id || !bootstrap.data?.other_document_id || bootstrap.data.own_document_id === bootstrap.data.other_document_id) throw new Error('The lab did not return two distinct document IDs. Check its setup.');
+        state.ownId = bootstrap.data.own_document_id;
+        state.otherId = bootstrap.data.other_document_id;
+        mode('Live database', 'live');
+        notice('');
+      } else {
+        mode('Simulated preview', 'preview');
+        notice('Simulated preview. No database is connected; these outcomes illustrate the planned behavior.');
       }
-      if (!session?.user?.id) throw new Error('A guest identity could not be created.');
-      state.userId = session.user.id;
-      const bootstrap = await timeout(state.client.rpc('bootstrap_lab'));
-      if (bootstrap.error) throw bootstrap.error;
-      const data = bootstrap.data;
-      if (!data?.own_document_id || !data?.other_document_id) throw new Error('The lab setup returned no document identifiers. Check bootstrap_lab().');
-      state.ownId = data.own_document_id; state.otherId = data.other_document_id; state.ready = true; state.setupError = null;
-      $('session-start').hidden = true;
-      setMode('Live Supabase · RLS', false); notice('');
+      state.ready = true;
+      renderMission(state.mission);
+      $('question').focus();
     } catch (error) {
-      state.setupError = error.message || 'Could not connect to Supabase.';
-      setMode('Live setup needs attention', true);
-      notice('LIVE SETUP ERROR — ' + state.setupError + ' No simulated result will be shown as a live request.');
+      state.ready = false; state.connectionError = true;
+      mode('Connection error', 'preview');
+      notice('Couldn’t connect: ' + (error.message || 'Check your connection.') + ' No simulated result will be shown as a live test.');
+    } finally {
+      state.busy = false;
+      $('start').replaceChildren(document.createTextNode(state.connectionError ? 'Retry connection ' : 'Let’s find out '), node('span', '', '→'));
+      syncControls();
     }
-    state.busy = false; $('start').disabled = false; $('start').textContent = state.setupError ? 'Retry connection →' : 'Start live lab →';
-    updateIdentity(); updateButtons();
   }
-  document.querySelectorAll('.mission').forEach((button) => button.addEventListener('click', () => { if (!state.busy) renderMission(button.dataset.mission); }));
-  document.querySelectorAll('.prediction').forEach((button) => button.addEventListener('click', () => { if (state.busy) return; state.prediction = button.dataset.prediction; $('result').hidden = true; updateButtons(); }));
-  $('run').addEventListener('click', run);
+  async function run() {
+    if (state.busy || !state.prediction || !state.ready) return;
+    state.busy = true;
+    clearOutcome();
+    $('board').className = 'board testing';
+    syncControls();
+    const started = performance.now();
+    let controlPassed = false;
+    try {
+      let rows;
+      if (live) {
+        const control = await timed(state.client.from('documents').select('id,title,content').eq('id', state.ownId).limit(2));
+        if (control.error) throw control.error;
+        if (!Array.isArray(control.data) || control.data.length !== 1 || control.data[0].id !== state.ownId) throw new Error('Your own document could not be read. A hidden result cannot verify the boundary until this check works.');
+        controlPassed = true;
+        const id = state.mission === 'other' ? state.otherId : state.ownId;
+        const client = state.mission === 'signedout' ? state.publicClient : state.client;
+        const response = state.mission === 'own' ? control : await timed(client.from('documents').select('id,title,content').eq('id', id).limit(2));
+        if (response.error) throw response.error;
+        if (!Array.isArray(response.data) || response.data.length > 1 || response.data.some((row) => row.id !== id)) throw new Error('The database returned an unexpected response.');
+        rows = response.data;
+      } else {
+        rows = state.mission === 'own' ? [{ title: 'Project notes · synthetic preview', content: 'Test access rules. Review the explanation. Ship the demo.' }] : [];
+      }
+      const record = { rows, elapsed: performance.now() - started, prediction: state.prediction, controlPassed };
+      if ((rows.length ? 'allow' : 'deny') === missions[state.mission].expected) state.records.set(state.mission, record);
+      else state.records.delete(state.mission);
+      displayResult(record);
+      $('result-title').focus({ preventScroll: true });
+    } catch (error) {
+      state.records.delete(state.mission);
+      showError(error, controlPassed);
+    } finally { state.busy = false; syncControls(); }
+  }
+  function showSummary() {
+    if (state.records.size !== 3) return;
+    $('experiment').hidden = true; $('summary').hidden = false;
+    $('summary-rule').textContent = live ? 'In this lab, a request can read a document only when its identity matches the owner.' : 'In this simulated lab, requests illustrate an ownership rule. Connect Supabase to verify it.';
+    $('comparison').replaceChildren();
+    keys.forEach((key) => {
+      const mission = missions[key];
+      const record = state.records.get(key);
+      const row = node('tr', record.rows.length ? 'allowed' : 'blocked');
+      [key === 'signedout' ? 'No identity' : 'You', key === 'other' ? 'A colleague' : 'You', record.rows.length + (record.rows.length === 1 ? ' document' : ' documents')].forEach((text) => row.append(node('td', '', text)));
+      $('comparison').append(row);
+    });
+    $('summary-note').textContent = live ? 'Supabase supplies the identity. The database enforces the rule. Your prediction never changes the permissions.' : 'These were simulated outcomes, not live access checks. Your prediction never changes the illustrated rule.';
+    $('summary-title').focus();
+  }
   $('start').addEventListener('click', connect);
-  $('restart').addEventListener('click', () => { state.complete.clear(); updateProgress(); renderMission('own'); $('mission').focus(); });
-  state.live = configured;
-  renderMission('own');
-  if (configured) {
-    setMode('Live lab · ready to start', false);
-    $('session-start').hidden = false;
-    $('run-help').textContent = 'Start the live lab to create or reuse your guest identity.';
-  } else { connect(); }
+  $('run').addEventListener('click', run);
+  document.querySelectorAll('[data-prediction]').forEach((button) => button.addEventListener('click', () => { if (state.busy) return; state.prediction = button.dataset.prediction; $('error').hidden = true; syncControls(); }));
+  document.querySelectorAll('[data-mission]').forEach((button) => button.addEventListener('click', () => { if (state.busy) return; renderMission(button.dataset.mission); $('question').focus(); }));
+  $('next').addEventListener('click', () => {
+    if (state.records.size === 3) { showSummary(); return; }
+    const next = keys.find((key) => !state.records.has(key));
+    renderMission(next, false); $('question').focus();
+  });
+  $('retry').addEventListener('click', () => { renderMission(state.mission, false); document.querySelector('[data-prediction="allow"]').focus(); });
+  $('retry-error').addEventListener('click', run);
+  $('restart').addEventListener('click', () => { state.records.clear(); renderMission('own', false); $('question').focus(); });
+  $('review').addEventListener('click', () => { renderMission('own'); $('question').focus(); });
+  if (!live) { mode('Simulated preview', 'preview'); notice('Simulated preview. No database is connected; these outcomes illustrate the planned behavior.'); }
+  syncControls();
 })();
-

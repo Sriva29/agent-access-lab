@@ -3,64 +3,104 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101b22">
-  <title>Agent Access Lab — Who gets through?</title>
+  <meta name="theme-color" content="#12251f">
+  <title>Agent Access Lab — Try the boundary</title>
   <link rel="stylesheet" href="./styles.css">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="./config.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
-  <a class="skip" href="#mission">Skip to the experiment</a>
-  <div class="site">
-    <header class="topbar">
-      <a class="brand" href="./"><span class="brand-icon" aria-hidden="true">a<span>↗</span></span>Agent Access Lab<span class="version">01</span></a>
-      <div id="mode" class="mode"><span class="dot"></span>Connecting…</div>
-      <a class="github" href="https://github.com/Sriva29/agent-access-lab" target="_blank" rel="noreferrer">View source ↗</a>
+  <a href="#main" class="skip">Skip to experiment</a>
+  <div class="shell">
+    <header class="header">
+      <a class="brand" href="./" aria-label="Agent Access Lab, start"><span class="brand-mark" aria-hidden="true">a↗</span>Agent Access Lab</a>
+      <span id="mode" class="mode" hidden></span>
     </header>
-    <main>
-      <section class="intro">
-        <div class="eyebrow">A SMALL EXPERIMENT IN AI ACCESS</div>
-        <h1>A capable assistant.<br><em>A deliberate boundary.</em></h1>
-        <p>Knowing where a document lives doesn’t mean you can read it. Give an assistant a request, predict what happens, and put the boundary to the test.</p>
-        <div class="intro-footer"><span class="mini-label">PREDICT</span><span>→</span><span class="mini-label">TEST</span><span>→</span><span class="mini-label">UNDERSTAND</span><span class="duration">3 missions · about 3 minutes</span></div>
+    <main id="main" tabindex="-1">
+      <section id="welcome" class="welcome" aria-labelledby="welcome-title">
+        <h1 id="welcome-title">Can this assistant<br>read the <em>document?</em></h1>
+        <p class="welcome-copy">Make a prediction. Send the request. See what comes back.</p>
+        <button id="start" class="primary">Let’s find out <span aria-hidden="true">→</span></button>
       </section>
-      <section class="lab" aria-label="Access experiment">
-        <aside class="missions">
-          <div class="section-label">THE MISSIONS <span id="progress">0 / 3</span></div>
-          <nav aria-label="Choose a mission">
-            <button class="mission active" data-mission="own" aria-current="step"><span class="mission-num">01</span><span><strong>Your own workspace</strong><small>A familiar document</small></span><span class="complete-mark" aria-hidden="true"></span></button>
-            <button class="mission" data-mission="other"><span class="mission-num">02</span><span><strong>Across the boundary</strong><small>Someone else’s document</small></span><span class="complete-mark" aria-hidden="true"></span></button>
-            <button class="mission" data-mission="signedout"><span class="mission-num">03</span><span><strong>No identity attached</strong><small>The same request, signed out</small></span><span class="complete-mark" aria-hidden="true"></span></button>
+
+      <div id="notice" class="notice" role="status" hidden></div>
+
+      <section id="experiment" class="experiment" aria-labelledby="question" hidden>
+        <div class="experiment-top">
+          <span id="step" class="eyebrow">EXPERIMENT 1 OF 3</span>
+          <nav id="steps" class="steps" aria-label="Revisit an experiment">
+            <button data-mission="own" aria-label="Experiment 1" aria-current="step">1</button>
+            <button data-mission="other" aria-label="Experiment 2, not yet available" disabled>2</button>
+            <button data-mission="signedout" aria-label="Experiment 3, not yet available" disabled>3</button>
           </nav>
-          <div class="rule-note"><span class="rule-icon" aria-hidden="true">⌁</span><strong>One rule. Real consequences.</strong><p>You can read documents you own. Everything else stays hidden.</p><span class="tag">DENY BY DEFAULT</span></div>
-        </aside>
-        <div class="workbench" id="mission" tabindex="-1">
-          <div class="bench-heading"><span id="mission-index" class="eyebrow">MISSION 01</span><span class="synthetic">SYNTHETIC DATA ONLY</span></div>
-          <h2 id="mission-title">Can your assistant read your notes?</h2>
-          <p id="mission-description" class="mission-description">Your assistant is making a request using your guest identity. The document belongs to that identity.</p>
-          <div class="board" aria-label="Request path">
-            <div class="node identity-node"><div class="node-top"><span class="node-icon" aria-hidden="true">◉</span><span>01 / IDENTITY</span></div><h3 id="identity-name">Your guest identity</h3><p id="identity-description">A real session, without an account form.</p><div id="identity-id" class="node-meta">Preparing identity…</div></div>
-            <span class="connector" aria-hidden="true">→</span>
-            <div class="node request-node"><div class="node-top"><span class="node-icon" aria-hidden="true">↗</span><span>02 / REQUEST</span></div><h3>Read a document</h3><p>The assistant asks for one specific document.</p><div class="node-meta">ACTION: SELECT</div></div>
-            <span class="connector" aria-hidden="true">→</span>
-            <div class="node resource-node"><div class="node-top"><span class="node-icon" aria-hidden="true">▤</span><span>03 / RESOURCE</span></div><h3 id="resource-name">Your project notes</h3><p id="resource-owner">Owned by your guest identity.</p><div class="node-meta">PROTECTED BY RLS</div></div>
-          </div>
-          <div id="connection-notice" class="notice" hidden></div>
-          <div id="session-start" class="session-start" hidden><span>A guest identity lets the database check who is asking. No email or password needed.</span><button id="start" class="primary">Start live lab →</button></div>
-          <div class="prediction-panel">
-            <div><span class="step-label">YOUR CALL</span><h3>Will the document be visible?</h3><p>Make a prediction, then test the request.</p></div>
-            <div class="prediction-options" role="group" aria-label="Predict the access decision"><button class="prediction" data-prediction="allow" aria-pressed="false"><span aria-hidden="true">↗</span> Allow</button><button class="prediction" data-prediction="deny" aria-pressed="false"><span aria-hidden="true">⊘</span> Deny</button></div>
-          </div>
-          <div class="run-row"><p id="run-help">Choose Allow or Deny to unlock the test.</p><button id="run" class="primary" disabled>Test the request <span aria-hidden="true">→</span></button></div>
-          <section id="result" class="result" aria-live="polite" hidden></section>
-          <details class="technical"><summary>Look under the hood <span>+</span></summary><div><p>The browser sends a real request to Supabase. PostgreSQL checks the session identity against the document’s owner using row-level security (RLS).</p><p>An anonymous guest session still has an authenticated identity. A signed-out request has no user identity. Those are different things.</p><p>The assistant is represented by a document request in this demo; no AI model makes the security decision. The database enforces the rule.</p><dl><dt>Actual identity</dt><dd id="technical-identity">Not connected</dd><dt>Requested document</dt><dd id="technical-document">Not provisioned</dd><dt>Observed response</dt><dd id="technical-response">Not tested</dd></dl></div></details>
         </div>
+        <h1 id="question" class="question" tabindex="-1">Can it read your notes?</h1>
+        <p id="scenario" class="scenario">The assistant is asking on your behalf.</p>
+
+        <div id="board" class="board" aria-label="Who is asking and who owns the document">
+          <section id="identity-card" class="identity-card">
+            <span class="card-label">ASKING AS</span>
+            <div id="avatar" class="avatar" aria-hidden="true">Y</div>
+            <h2 id="identity-name">You</h2>
+            <p id="identity-note" class="card-note">Your guest identity</p>
+            <span id="identity-status" class="relationship" hidden></span>
+          </section>
+          <div id="request-path" class="request-path">
+            <span class="request-label">Read document</span>
+            <div class="wire" aria-hidden="true"><span class="traveller"></span><span class="wire-arrow">→</span></div>
+            <span id="board-outcome" class="board-outcome" hidden></span>
+          </div>
+          <section id="resource-card" class="resource-card">
+            <div class="resource-heading"><span class="card-label">REQUESTED DOCUMENT</span><span class="file-icon" aria-hidden="true">▤</span></div>
+            <h2 id="resource-name">Project notes</h2>
+            <p class="card-note">Owner: <strong id="owner">you</strong></p>
+            <div id="sealed-document" class="sealed-document" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div id="document" class="document" hidden></div>
+            <div id="hidden-document" class="hidden-document" hidden>No document in the response.</div>
+          </section>
+        </div>
+
+        <div id="decision" class="decision">
+          <p>Will the document come back?</p>
+          <div class="choices" role="group" aria-label="Your prediction">
+            <button class="choice" data-prediction="allow" aria-pressed="false">Allow</button>
+            <button class="choice" data-prediction="deny" aria-pressed="false">Deny</button>
+          </div>
+          <button id="run" class="primary" disabled>Test request <span aria-hidden="true">→</span></button>
+        </div>
+        <p id="busy-message" class="busy-message" role="status" hidden>Sending the request…</p>
+
+        <section id="result" class="result" aria-live="polite" aria-atomic="true" hidden>
+          <p id="prediction-feedback" class="prediction-feedback"></p>
+          <h2 id="result-title" tabindex="-1"></h2>
+          <p id="explanation" class="explanation"></p>
+          <p id="identity-lesson" class="identity-lesson" hidden>A guest session gives you an identity without email or a password. This request sends no identity.</p>
+          <div class="result-actions"><button id="next" class="primary">Next experiment <span aria-hidden="true">→</span></button><button id="retry" class="text-button">Test again</button></div>
+        </section>
+
+        <section id="error" class="error" role="alert" hidden>
+          <h2>We couldn’t test that request.</h2><p id="error-message"></p>
+          <p>No access conclusion was made.</p><button id="retry-error" class="text-button">Try again →</button>
+        </section>
+
+        <details id="evidence" class="evidence" hidden>
+          <summary>Show the evidence <span aria-hidden="true">+</span></summary>
+          <dl><dt>Request</dt><dd id="evidence-request"></dd><dt>Identity sent</dt><dd id="evidence-identity"></dd><dt>Document ID</dt><dd id="evidence-document"></dd><dt>Response</dt><dd id="evidence-response"></dd><dt>Own-document check</dt><dd id="evidence-control"></dd></dl>
+          <p id="evidence-note"></p>
+        </details>
       </section>
-      <section id="takeaway" class="takeaway" hidden><span class="eyebrow">LAB COMPLETE</span><h2>Permission belongs at the boundary.</h2><p>A helpful prompt can guide an assistant. A database policy determines what it can actually read. You’ve tested the difference.</p><button id="restart" class="text-button">Run the lab again ↗</button></section>
+
+      <section id="summary" class="summary" aria-labelledby="summary-title" hidden>
+        <span class="eyebrow">THREE REQUESTS. ONE RULE.</span>
+        <h1 id="summary-title" class="question" tabindex="-1">Identity meets ownership.</h1>
+        <p id="summary-rule" class="summary-rule"></p>
+        <div class="table-wrap"><table><caption class="sr-only">Compare your three experiments</caption><thead><tr><th scope="col">Asking as</th><th scope="col">Document owner</th><th scope="col">Returned</th></tr></thead><tbody id="comparison"></tbody></table></div>
+        <p id="summary-note" class="summary-note"></p>
+        <div class="summary-actions"><button id="restart" class="primary">Try it again <span aria-hidden="true">↗</span></button><button id="review" class="text-button">Revisit the experiments</button></div>
+      </section>
     </main>
-    <footer><span>Built for Supabase Builder Day Toronto</span><span>Learn by testing the boundary.</span></footer>
+    <footer><a href="https://github.com/Sriva29/agent-access-lab" target="_blank" rel="noreferrer">View source ↗</a></footer>
   </div>
 </body>
 </html>
-

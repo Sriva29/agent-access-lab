@@ -1,6 +1,6 @@
-# Progressive disclosure alternate
+# Progressive disclosure submission
 
-An isolated redesign of Agent Access Lab based on `docs/ux-audit.md`. The submission at the repository root is unchanged. This version lives on `ux/progressive-disclosure` and is not published to the submission's GitHub Pages branch.
+A redesign of Agent Access Lab based on `docs/ux-audit.md`, promoted to the submission version at the user’s request. The repository root now contains this UI, with a root-relative config path. The original submission is preserved in Git history at commit 8a538d072fe629a4c8d20ba3cc763409f1809f59.
 
 Preview: https://agent-access-lab-ux.vercel.app/iterations/progressive/
 
@@ -33,7 +33,7 @@ Guest identity is contrasted with no identity in the third result. The board ref
 - Session reuse after reload, replay, and revisit completed experiments.
 - Connection, positive-control, and request failures; simulation labelling.
 - Desktop and narrow viewport; keyboard focus and reduced motion.
-- Submission root files and main branch unchanged.
+- Root submission and nested version use the same controller and styles.
 
 ## Verification performed
 
@@ -42,4 +42,4 @@ Guest identity is contrasted with no identity in the third result. The board ref
 - On the hosted alternate, all three missions passed against real Supabase; optional evidence showed the returned row count and own-document positive check. An incorrect first prediction displayed corrective feedback.
 - Keyboard Tab moved from the result heading to the next action; Enter opened the final comparison. The comparison showed all three outcomes. Replay returned to a prediction with the test button disabled until a choice was made.
 - Desktop layout was visually inspected. Mobile verification remains outstanding: the browser viewport override did not change its measured width, and the responsive-tools attempt timed out. No mobile or full accessibility conformance claim is made.
-- The five original submission implementation files match their original Git blob hashes. The new source lives in `iterations/progressive/` on the alternate branch; main is unchanged.
+- Before promotion, the five original submission implementation files matched their original Git blob hashes. Promotion now intentionally updates main and the root UI.
