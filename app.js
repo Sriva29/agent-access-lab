@@ -50,6 +50,7 @@
     $('progress').textContent = state.complete.size + ' / 3';
     document.querySelectorAll('.mission').forEach((button) => { button.querySelector('.complete-mark').textContent = state.complete.has(button.dataset.mission) ? '✓' : ''; });
     $('takeaway').hidden = state.complete.size !== 3;
+    $('takeaway').querySelector('p').textContent = state.live ? 'A helpful prompt can guide an assistant. A database policy determines what it can actually read. You’ve tested the difference.' : 'You have explored the intended behavior in a simulated preview. Connect Supabase and run the live lab to verify the actual access boundary.';
   }
   function showResult(rows, elapsed) {
     const mission = missions[state.mission];
@@ -95,9 +96,12 @@
     try {
       let rows;
       if (state.live) {
+        const control = await timeout(state.client.from('documents').select('id,title,content').eq('id', state.ownId).limit(2));
+        if (control.error) throw control.error;
+        if (!Array.isArray(control.data) || control.data.length !== 1) throw new Error('The own-document check did not return your document. A hidden result cannot verify the boundary until this positive check works.');
         const id = state.mission === 'other' ? state.otherId : state.ownId;
         const client = state.mission === 'signedout' ? state.publicClient : state.client;
-        const response = await timeout(client.from('documents').select('id,title,content').eq('id', id).limit(2));
+        const response = state.mission === 'own' ? control : await timeout(client.from('documents').select('id,title,content').eq('id', id).limit(2));
         if (response.error) throw response.error;
         if (!Array.isArray(response.data)) throw new Error('The database returned an unexpected response.');
         rows = response.data;
@@ -118,6 +122,7 @@
       notice('PREVIEW MODE — No Supabase project is connected. The requests below are simulated and do not demonstrate live security enforcement.');
       updateIdentity(); return;
     }
+    state.busy = true; $('start').disabled = true; $('start').textContent = 'Starting…'; updateButtons();
     setMode('Connecting to Supabase', false);
     try {
       if (!window.supabase?.createClient) throw new Error('The Supabase client could not load. Check your network connection.');
@@ -138,17 +143,27 @@
       const data = bootstrap.data;
       if (!data?.own_document_id || !data?.other_document_id) throw new Error('The lab setup returned no document identifiers. Check bootstrap_lab().');
       state.ownId = data.own_document_id; state.otherId = data.other_document_id; state.ready = true; state.setupError = null;
+      $('session-start').hidden = true;
       setMode('Live Supabase · RLS', false); notice('');
     } catch (error) {
       state.setupError = error.message || 'Could not connect to Supabase.';
       setMode('Live setup needs attention', true);
       notice('LIVE SETUP ERROR — ' + state.setupError + ' No simulated result will be shown as a live request.');
     }
+    state.busy = false; $('start').disabled = false; $('start').textContent = state.setupError ? 'Retry connection →' : 'Start live lab →';
     updateIdentity(); updateButtons();
   }
   document.querySelectorAll('.mission').forEach((button) => button.addEventListener('click', () => { if (!state.busy) renderMission(button.dataset.mission); }));
   document.querySelectorAll('.prediction').forEach((button) => button.addEventListener('click', () => { if (state.busy) return; state.prediction = button.dataset.prediction; $('result').hidden = true; updateButtons(); }));
   $('run').addEventListener('click', run);
+  $('start').addEventListener('click', connect);
   $('restart').addEventListener('click', () => { state.complete.clear(); updateProgress(); renderMission('own'); $('mission').focus(); });
-  renderMission('own'); connect();
+  state.live = configured;
+  renderMission('own');
+  if (configured) {
+    setMode('Live lab · ready to start', false);
+    $('session-start').hidden = false;
+    $('run-help').textContent = 'Start the live lab to create or reuse your guest identity.';
+  } else { connect(); }
 })();
+
