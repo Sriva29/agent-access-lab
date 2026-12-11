@@ -4,9 +4,9 @@ A redesign of Agent Access Lab based on `docs/ux-audit.md`, promoted to the subm
 
 Preview: https://agent-access-lab-ux.vercel.app/iterations/progressive/
 
-This separate Vercel project is named `agent-access-lab-ux`. Its source-file deployment contains this folder's HTML/CSS/JS, the public root `config.js`, and `preview.json` deployed as the preview project's root `vercel.json`. The latter redirects `/` to this folder. The submission's hosting configuration is unchanged.
+The current Vercel deployment serves the promoted app at `/` and retains this nested path. Both controllers and styles currently match; the HTML uses a different relative path to the public root `config.js`. No additional migration or permissions are required.
 
-Serve the repository root with an HTTP server and open `/iterations/progressive/`. The alternate reads the existing public `config.js` and uses the same Supabase schema and policies. No migration or additional permissions are needed.
+`preview.json` records the earlier preview-only redirect configuration. It is not the current production configuration. This folder preserves the redesign and its regression suite; the repository root is the submission entry point. See [the decision record](../../docs/decision-moments-and-thoughts.md).
 
 ## Flow
 
@@ -14,7 +14,7 @@ Start → one prediction → live request → board outcome → optional evidenc
 
 The ownership rule is revealed through outcomes and the final comparison. Future experiments are hidden behind numbered, disabled progress buttons; completed experiments can be revisited. Small print, repeated instructions, and the sidebar have been removed. Request IDs, implementation details, and timing appear only under “Show the evidence.”
 
-Guest identity is contrasted with no identity in the third result. The board reflects returned documents with text as well as color. Motion respects reduced-motion settings. The opening visibly clarifies that this represents an assistant request, uses synthetic data, and enforces real database permissions.
+Guest identity is contrasted with no identity in the third result. The board reflects returned documents with text as well as color. Motion respects reduced-motion settings. The initial alternate included visible explanatory framing. It was removed at the user’s request before submission; the optional evidence panel and README retain the model/permission clarification.
 
 ## Preserved safeguards
 

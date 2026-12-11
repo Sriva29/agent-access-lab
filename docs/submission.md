@@ -21,7 +21,7 @@ Built with static HTML, CSS, JavaScript, Supabase Auth, and Postgres. All docume
 
 ## 60-second demo
 
-1. Open the app and click **Start live lab**. Say: "An assistant can know exactly where a document is and still have no right to read it. This lab makes that boundary visible."
+1. Open the app and click **Let’s find out**. Say: "An assistant can know exactly where a document is and still have no right to read it. This lab makes that boundary visible."
 2. Mission one: choose **Allow** and test. Your own document appears.
 3. Mission two: choose **Deny** and test. The request knows another owner's document ID, but the database returns zero rows.
 4. Mission three: choose **Deny** and test. The same owned document stays hidden when the request has no user session.
@@ -37,12 +37,12 @@ Built with static HTML, CSS, JavaScript, Supabase Auth, and Postgres. All docume
 - Supabase issues: security, performance, and health checks completed; no findings at warning severity or higher.
 - Frontend source and configuration contain a public publishable key, not a service-role key.
 
-## Submission checklist
+## Submission record
 
-- Confirm the event form's exact required fields and preview before publishing.
-- Use the public repository and app URLs above.
-- Select Database and Auth if the form asks which Supabase products were used.
-- Submit before 7:00 p.m. Toronto time on December 10, 2026, leaving time to verify the entry appears.
+- The event form accepted the public app URL, public repository, and the declaration that the project was built during Builder Day.
+- The submitted app and public repository are linked above.
+- The implementation uses Supabase Database and Auth; the submission form did not require a separate product selection.
+- The entry was accepted before the 7:00 p.m. Toronto deadline on December 10, 2026.
 - Entries cannot be edited. Deleting and resubmitting loses existing votes. The deployed app can continue to be updated until the deadline.
 - Submission status: confirmed by the event’s success screen, “Agent Access Lab is in.”
 

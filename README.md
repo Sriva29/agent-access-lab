@@ -1,85 +1,87 @@
 # Agent Access Lab
 
-A short, hands-on experiment in AI access: predict whether an assistant's document request should succeed, test it against Supabase, and inspect the outcome.
+Predict whether an assistant's document request will succeed, send it to a real Supabase database, and inspect what comes back.
 
-Built for Supabase Builder Day Toronto, December 10, 2026. Designed for technically curious people who understand AI assistants but have not used database access policies.
+**[Try the live lab](https://agent-access-lab-ux.vercel.app/)** · **[Decision moments and thoughts](docs/decision-moments-and-thoughts.md)** · [UX audit](docs/ux-audit.md)
 
-**[Try the submitted live lab](https://agent-access-lab-ux.vercel.app/)** · [Repository](https://github.com/Sriva29/agent-access-lab)
+Built and submitted at **Supabase Builder Day Toronto, December 10, 2026**. Created by **Srivatsan Rangarajan**, with Codex assisting implementation, testing, and deployment.
 
-The progressively revealed interface is now the submission version. Learners receive **Correct!** or **Not quite** feedback, then an explanation based on the live database response.
+## Why I built it
 
-## Verified deployment
+Knowing a document's address and having permission to read it are different things. I wanted to make that distinction something a learner could test, with a real database enforcing the result.
 
-All three missions passed in the published GitHub Pages app on December 10, 2026: the owned document was returned, the other owner's known document ID returned zero rows, and the signed-out request returned zero rows. Refresh reused the same guest identity. An incorrect prediction produced corrective feedback without changing database permissions.
+The project brings together my learning design and AI systems work. I directed the experience and scope, challenged the reading burden in the first working version, requested a UX audit, and approved a redesign built around one experiment at a time. I then specified direct **Correct! / Not quite** feedback and promoted the revised interface for submission.
 
-The initial deployed connection correctly reported that anonymous sign-ins were disabled. After enabling the planned guest sign-in flow in the dedicated Supabase project, the live tests passed. Database checks confirmed RLS is enabled and browser roles cannot insert, update, or delete documents. Supabase security, performance, and health checks completed with no findings at warning severity or higher.
+The [decision record](docs/decision-moments-and-thoughts.md) documents those moments, the technical tradeoffs we discussed, and the limits of the evidence. It also distinguishes my direction from Codex's assistance.
 
-See [the submission notes and demo script](docs/submission.md). The event confirmed the submission: “Agent Access Lab is in.”
+## Try the three experiments
 
-## The experience
-
-| Mission | Request | Intended result |
+| Asking as | Document owner | Intended live response |
 | --- | --- | --- |
-| Your own workspace | Read a document owned by your guest identity | One document returned |
-| Across the boundary | Request another user's known document ID | Zero rows returned |
-| No identity attached | Request your existing document without a user session | Zero rows returned |
+| You | You | One document |
+| You | A colleague | Zero documents |
+| No signed-in identity | You | Zero documents |
 
-The board connects identity, request, and protected resource. Learners choose **Allow** or **Deny**, run the test, and get a plain-English explanation. Technical details are optional.
+Choose **Allow** or **Deny**, test the request, then inspect the outcome on the board. A returned document becomes visible; empty responses show a returned-document count and the identity/ownership relationship. Technical details stay under **Show the evidence**. The final screen compares the three outcomes.
 
-The assistant is represented by a document request. No language model makes the security decision: PostgreSQL row-level security (RLS) enforces the boundary. There is no live LLM, MCP, RAG, or Tailscale integration.
+The assistant is represented by its document request. There is **no live language model** in this app. Supabase Auth provides identity; PostgreSQL row-level security (RLS) enforces the ownership rule. No MCP, RAG, or Tailscale integration is claimed.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    UI["Learner interface"] --> Auth["Supabase guest sign-in"]
+    Auth --> Signed["Client with user session"]
+    UI --> Public["Separate client without session"]
+    Signed --> RLS["Data API and Postgres RLS"]
+    Public --> RLS
+    RLS --> Docs["Synthetic documents"]
+```
+
+An authenticated caller can read rows whose `owner_id` matches `auth.uid()`. A client without a user session has no matching read policy. Browser roles have SELECT permission but cannot directly insert, update, or delete documents.
+
+A narrow bootstrap RPC creates the caller's fixed synthetic document and returns its ID plus a seeded colleague-document ID. It accepts no caller-selected identity or content. Its private helper uses restricted privileges; the public wrapper runs as the caller. The UI never changes permissions or impersonates another user.
+
+Before each live result, the app reads the caller's own document as a positive control. A configuration failure, network error, or failed control is reported as an error. An unexpected access result cannot complete the experiment. An empty response alone does not prove denial: the colleague's seeded fixture must also exist.
 
 ## Run locally
 
-There is no build step, Node.js dependency, or frontend framework.
+The app is static HTML, CSS, and JavaScript. It needs no frontend build, framework, or Node.js runtime.
 
-1. Configure a dedicated Supabase project using [the setup guide](docs/supabase-setup.md).
-2. Serve the repository root over HTTP, for example with `python3 -m http.server 8000`.
-3. Open `http://localhost:8000` and click **Let’s find out**.
-4. Predict an outcome and test each mission.
+1. Follow [the Supabase setup guide](docs/supabase-setup.md) using a new, dedicated project. The SQL is a one-time setup, not a migration for an existing database.
+2. Enable anonymous sign-ins and set your project URL and public publishable key in [config.js](config.js). The key is intentionally browser-visible; never use a secret or service-role key.
+3. Serve the repository root over HTTP, for example with `python3 -m http.server 8000`.
+4. Open `http://localhost:8000` and select **Let's find out**.
 
-The browser loads Supabase JS from jsDelivr. Fonts load from Google Fonts, with local fallbacks. An internet connection is needed for live tests.
+Starting the lab reuses an existing guest session or creates one when needed. The no-identity experiment uses its own non-persistent client and does not sign you out of the main session.
 
-## Supabase setup
+Blank configuration produces an explicitly labelled simulated preview. A failed live connection never silently becomes a simulated success. Live tests require internet access; the browser loads Supabase JS from jsDelivr and fonts from Google Fonts.
 
-Run [supabase/setup.sql](supabase/setup.sql) once in a new dedicated project, enable anonymous sign-ins, and set the project URL and public publishable key in [config.js](config.js). That file is intentionally public; never use a secret or service-role key there.
+## Verification and limits
 
-Anonymous sign-in creates a real authenticated guest identity without asking for an email or password. **Let’s find out** reuses an existing session or creates a guest only when needed. The signed-out mission uses a separate client without a user session.
+During the build, all three experiments passed against live Supabase. The final deployed app also displayed both **Correct!** and **Not quite** in response to tested predictions. Replay, the outcome comparison, optional evidence, and a keyboard path through the next action were checked. The original published lab reused its guest identity after reload.
 
-The committed configuration targets the dedicated hackathon project. If guest sign-in is disabled, the interface reports a setup error; enable it in Supabase Authentication settings.
+The dependency-free controller suite runs with `node iterations/progressive/test.cjs` (Node.js is needed for this check only). It covers the three flows, failed positive controls, setup/request failures, wrong predictions, unexpected access, safe text rendering, session reuse, and simulation labels. It exercises the iteration's controller, which currently matches the root controller.
 
-With blank configuration, the app provides an explicitly labelled illustrative preview. Preview results are simulated and do not verify security enforcement. A configured project that fails to connect does not silently fall back to simulation.
+These checks are not a full security or accessibility audit. Mobile verification remains unfinished because browser tooling stalled. We have not measured learner comprehension or learning gains; completing three experiments is not a mastery assessment.
 
-## How access is enforced
+The event confirmed **“Agent Access Lab is in”**, including its app-link, repository, screenshot/video, fair-play, and city-page checks. See [submission notes](docs/submission.md). This records acceptance of the entry, not competition placement.
 
-- `documents` stores synthetic document IDs, ownership IDs, titles, and content.
-- An authenticated user can read only rows whose `owner_id` matches `auth.uid()`.
-- Unauthenticated clients have SELECT permission but no matching RLS policy; protected reads return no rows.
-- Browser clients cannot insert, update, or delete documents.
-- `bootstrap_lab()` accepts no caller-selected identity or content. A narrow private helper creates only the signed-in caller's synthetic document and returns its ID plus the seeded test document ID.
-- Before each test, the app verifies that the caller can read their own document. A failed positive check or API error is reported as an error, rather than mistaken for successful protection.
+## Repository guide
 
-The UI does not impersonate users or change permissions. Knowing a document ID does not grant access.
+| Path | Purpose |
+| --- | --- |
+| [index.html](index.html), [app.js](app.js), [styles.css](styles.css) | Current submitted interface and request controller |
+| [supabase/setup.sql](supabase/setup.sql) | Synthetic fixtures, grants, ownership policy, and bootstrap functions |
+| [docs/decision-moments-and-thoughts.md](docs/decision-moments-and-thoughts.md) | Build decisions, personal direction, tradeoffs, and reflection |
+| [docs/ux-audit.md](docs/ux-audit.md) | Audit of the first version and its recommendations |
+| [docs/submission.md](docs/submission.md) | Submission record, verification evidence, and short demo script |
+| [iterations/progressive/](iterations/progressive/) | Redesign iteration, controller regression suite, and historical preview configuration |
 
-## Verify a live deployment
+The [first working interface](https://github.com/Sriva29/agent-access-lab/tree/8a538d072fe629a4c8d20ba3cc763409f1809f59) remains in Git history. The redesign was reviewed separately, then promoted to `main` at my request. The live app is on Vercel; GitHub Pages also serves the repository's main-branch root without a build step.
 
-1. Start a guest session and confirm the own-document mission returns one document.
-2. Request the other user's seeded ID and confirm zero rows are returned.
-3. Run the signed-out mission against your existing document and confirm zero rows.
-4. Refresh and confirm the existing session is reused.
-5. Check that configuration or network failures appear as errors.
-6. Open browser network tools to inspect the actual requests and responses.
+## Next work
 
-Frontend validation includes JavaScript parsing, HTML element and asset checks, and mocked checks of session startup, all three missions, error handling, positive controls, progress, and preview labelling. These checks do not replace live Supabase and deployed-browser verification.
+Watch learners use the lab without explanation, then test their understanding with an unfamiliar scenario. Complete mobile and accessibility checks. Consolidate the duplicated iteration files and pin the browser dependency. Review guest-sign-in abuse controls before wider promotion; anonymous users consume project quotas.
 
-## Deploy
-
-Serve this repository as a static site. For GitHub Pages, publish the `main` branch root through repository Settings → Pages. No build command is needed. Confirm the deployed URL and all three live missions before submission.
-
-## Scope and limitations
-
-All content is synthetic. This version teaches document ownership and deny-by-default access through three fixed missions; it does not provide an editable policy designer. Anonymous authentication consumes project quotas. Review abuse controls before promoting a public guest-sign-in demo beyond the hackathon.
-
-Possible extensions include editable policy scenarios, AI tool boundaries, MCP, and retrieval access checks. None are claimed as implemented.
-
-See [the build plan](docs/hackathon-plan.md) and [tracking issues](https://github.com/Sriva29/agent-access-lab/issues).
-
+Shared-access policies, editable scenarios, and real AI-tool integration are possible extensions, not implemented features.

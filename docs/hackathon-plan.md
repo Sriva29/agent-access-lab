@@ -1,5 +1,7 @@
 # Hackathon build plan
 
+Historical build plan. The app was submitted successfully; see [the decision record](decision-moments-and-thoughts.md) for the retrospective and [submission notes](submission.md) for the confirmation. The original timebox below was a planning constraint, not a measured development-duration claim.
+
 ## Goal
 
 Build Agent Access Lab: a small interactive experience where learners predict an access decision, run a real Supabase document request, and inspect the observed outcome.
