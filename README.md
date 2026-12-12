@@ -67,6 +67,10 @@ These checks are not a full security or accessibility audit. Mobile verification
 
 The event confirmed **“Agent Access Lab is in”**, including its app-link, repository, screenshot/video, fair-play, and city-page checks. See [submission notes](docs/submission.md). This records acceptance of the entry, not competition placement.
 
+### Post-event verification (December 12, 2026)
+
+[Fresh verification evidence](docs/verification-2026-12-12.md): all three database-level ownership tests passed against the live Supabase project using read-only role/claim emulation. Vercel reports the production deployment READY. Fresh browser interaction, mobile screenshots and full served-asset inspection remain pending. Two current Supabase advisor warnings are documented there. This audit does not change the original event submission.
+
 ## Repository guide
 
 | Path | Purpose |

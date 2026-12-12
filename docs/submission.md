@@ -51,3 +51,7 @@ Rules and timing: https://supabase.com/builderday/city/toronto
 ## Scope
 
 There is no live LLM, MCP, RAG, or Tailscale integration. The portfolio contribution is the learning design and a working database-enforced access experiment. Review guest-sign-in abuse controls before sharing this limited hackathon demo widely.
+
+## Post-event verification — December 12, 2026
+
+See [fresh verification evidence](verification-2026-12-12.md). Live database-level tests passed (1/0/0 rows); the Vercel production deployment is READY. Current security advisor warnings and browser/bundle verification limitations are recorded separately. The event is closed; no resubmission was attempted.
